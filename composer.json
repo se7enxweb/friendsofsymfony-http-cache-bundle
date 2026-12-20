@@ -1,5 +1,5 @@
 {
-    "name": "friendsofsymfony/http-cache-bundle",
+    "name": "se7enxweb/friendsofsymfony-http-cache-bundle",
     "type": "symfony-bundle",
     "description": "Set path based HTTP cache headers and send invalidation requests to your HTTP cache",
     "keywords": [ "http", "caching", "purge", "invalidation", "varnish", "esi" ],
@@ -20,8 +20,11 @@
             "homepage": "https://github.com/friendsofsymfony/FOSHttpCacheBundle/contributors"
         }
     ],
+    "replace": {
+        "friendsofsymfony/http-cache-bundle": "self.version"
+    },
     "require": {
-        "php": "^5.4 || ^7.0",
+        "php": "^5.4 || ^7.0 || ^8.0",
         "friendsofsymfony/http-cache": "^1.4.5",
         "symfony/framework-bundle": "^2.3||^3.0"
     },
