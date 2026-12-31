@@ -22,6 +22,13 @@ class TagHandler extends BaseTagHandler
     private $tags = array();
 
     /**
+     * Tags of every response, for example added in the constructor of a child class.
+     *
+     * @var array|null
+     */
+    private $commonTags;
+
+    /**
      * {@inheritdoc}
      */
     public function addTags(array $tags)
@@ -48,15 +55,19 @@ class TagHandler extends BaseTagHandler
     }
 
     /**
-     * Forget the tags that were added so far.
+     * Forget the tags of the request before.
      *
-     * TagSubscriber calls this at the start of each main request.
+     * TagSubscriber calls this at the start of each main request. Tags that were added before the first call
+     * belong to every response and are kept.
      *
      * @return $this
      */
     public function clearTags()
     {
-        $this->tags = array();
+        if (null === $this->commonTags) {
+            $this->commonTags = $this->tags;
+        }
+        $this->tags = $this->commonTags;
 
         return $this;
     }

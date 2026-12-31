@@ -11,6 +11,7 @@
 
 namespace FOS\HttpCacheBundle\Tests\Unit\EventListener;
 
+use FOS\HttpCacheBundle\CacheManager;
 use FOS\HttpCacheBundle\EventListener\TagSubscriber;
 use FOS\HttpCacheBundle\Handler\TagHandler;
 use PHPUnit\Framework\TestCase;
@@ -27,6 +28,8 @@ use Symfony\Component\HttpKernel\KernelEvents;
  */
 class TagsOfMainRequestsTest extends TestCase
 {
+    private $cacheManager;
+
     private $tagHandler;
 
     private $dispatcher;
@@ -38,10 +41,10 @@ class TagsOfMainRequestsTest extends TestCase
      */
     public function createSubscriber()
     {
-        $cacheManager = $this->getMockBuilder('FOS\HttpCacheBundle\CacheManager')->disableOriginalConstructor()->getMock();
-        $cacheManager->method('supports')->will($this->returnValue(true));
+        $this->cacheManager = $this->getMockBuilder('FOS\HttpCacheBundle\CacheManager')->disableOriginalConstructor()->getMock();
+        $this->cacheManager->method('supports')->will($this->returnValue(true));
 
-        $this->tagHandler = new TagHandler($cacheManager);
+        $this->tagHandler = new TagHandler($this->cacheManager);
         $this->dispatcher = new EventDispatcher();
         $this->dispatcher->addSubscriber(new TagSubscriber($this->tagHandler));
         $this->kernel = $this->getMockBuilder('Symfony\Component\HttpKernel\HttpKernelInterface')->getMock();
@@ -90,6 +93,19 @@ class TagsOfMainRequestsTest extends TestCase
         $this->assertTags(array('page', 'late'), $response);
     }
 
+    public function testTagsOfTheConstructorAreOnEveryResponse()
+    {
+        $this->tagHandler = new TagHandlerWithCommonTag($this->cacheManager);
+        $this->dispatcher = new EventDispatcher();
+        $this->dispatcher->addSubscriber(new TagSubscriber($this->tagHandler));
+
+        foreach (array('first', 'second', 'third') as $tag) {
+            $this->start(HttpKernelInterface::MASTER_REQUEST);
+            $this->tagHandler->addTags(array($tag));
+            $this->assertTags(array('common', $tag), $this->finish(HttpKernelInterface::MASTER_REQUEST));
+        }
+    }
+
     private function start($type)
     {
         $this->dispatcher->dispatch(KernelEvents::REQUEST, new GetResponseEvent($this->kernel, new Request(), $type));
@@ -106,5 +122,14 @@ class TagsOfMainRequestsTest extends TestCase
     private function assertTags(array $tags, Response $response)
     {
         $this->assertSame(implode(',', $tags), $response->headers->get('X-Cache-Tags'));
+    }
+}
+
+class TagHandlerWithCommonTag extends TagHandler
+{
+    public function __construct(CacheManager $cacheManager)
+    {
+        parent::__construct($cacheManager);
+        $this->addTags(array('common'));
     }
 }
