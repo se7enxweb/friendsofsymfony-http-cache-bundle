@@ -17,6 +17,62 @@ use Symfony\Component\HttpFoundation\Response;
 class TagHandler extends BaseTagHandler
 {
     /**
+     * @var array
+     */
+    private $tags = array();
+
+    /**
+     * Tags of every response, for example added in the constructor of a child class.
+     *
+     * @var array|null
+     */
+    private $commonTags;
+
+    /**
+     * {@inheritdoc}
+     */
+    public function addTags(array $tags)
+    {
+        $this->tags = array_merge($this->tags, $tags);
+
+        return $this;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function hasTags()
+    {
+        return 0 < count($this->tags);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getTagsHeaderValue()
+    {
+        return implode(',', array_unique($this->escapeTags($this->tags)));
+    }
+
+    /**
+     * Forget the tags of the request before.
+     *
+     * TagSubscriber calls this at the start of each main request. Tags that were added before the first call
+     * belong to every response and are kept.
+     *
+     * @return $this
+     */
+    public function clearTags()
+    {
+        if (null === $this->commonTags) {
+            $this->commonTags = $this->tags;
+        }
+        $this->tags = $this->commonTags;
+
+        return $this;
+    }
+
+    /**
      * Tag response with the previously added tags.
      *
      * @param Response $response

@@ -27,7 +27,7 @@ class HttpCacheTest extends \PHPUnit_Framework_TestCase
     protected function getHttpCachePartialMock(array $mockedMethods = null)
     {
         // HttpKernelInterface does not work, as symfony HttpCache requires an isDebug method
-        $mockKernel = $this->getMock('Symfony\Component\HttpKernel\KernelInterface');
+        $mockKernel = $this->getMockBuilder('Symfony\Component\HttpKernel\KernelInterface')->getMock();
         $mock = $this->getMockBuilder('\FOS\HttpCacheBundle\HttpCache')
             ->setConstructorArgs(array($mockKernel, sys_get_temp_dir()))
             ->setMethods($mockedMethods)

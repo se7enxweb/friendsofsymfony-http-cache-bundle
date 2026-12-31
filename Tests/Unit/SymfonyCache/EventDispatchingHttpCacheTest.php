@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 
-class EventDispatchingHttpCacheTest extends \PHPUnit_Framework_TestCase
+class EventDispatchingHttpCacheTest extends \PHPUnit\Framework\TestCase
 {
     /**
      * @return EventDispatchingHttpCache|\PHPUnit_Framework_MockObject_MockObject
@@ -80,6 +80,30 @@ class EventDispatchingHttpCacheTest extends \PHPUnit_Framework_TestCase
 
         $this->assertEquals(1, $subscriber->hits);
         $this->assertSame($response, $httpCache->handle($request, HttpKernelInterface::MASTER_REQUEST, $catch));
+    }
+
+    /**
+     * @dataProvider requestTypeProvider
+     */
+    public function testRequestType($type)
+    {
+        $request = Request::create('/foo', 'GET');
+        $response = new Response();
+
+        $httpCache = $this->getHttpCachePartialMock(array('lookup'));
+        $subscriber = new TestSubscriber($this, $httpCache, $request, $response);
+        $httpCache->addSubscriber($subscriber);
+
+        $this->assertSame($response, $httpCache->handle($request, $type));
+        $this->assertSame($type, $subscriber->requestType);
+    }
+
+    public function requestTypeProvider()
+    {
+        return array(
+            array(HttpKernelInterface::MASTER_REQUEST),
+            array(HttpKernelInterface::SUB_REQUEST),
+        );
     }
 
     public function testAbort()
@@ -150,6 +174,7 @@ class EventDispatchingHttpCacheTest extends \PHPUnit_Framework_TestCase
 class TestSubscriber implements EventSubscriberInterface
 {
     public $hits = 0;
+    public $requestType;
 
     private $test;
 
@@ -174,6 +199,7 @@ class TestSubscriber implements EventSubscriberInterface
 
     public function preHandle(CacheEvent $event)
     {
+        $this->requestType = $event->getRequestType();
         $this->test->assertSame($this->kernel, $event->getKernel());
         $this->test->assertSame($this->request, $event->getRequest());
         if ($this->response) {

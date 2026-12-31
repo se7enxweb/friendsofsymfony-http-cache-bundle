@@ -13,6 +13,7 @@ namespace FOS\HttpCacheBundle\DependencyInjection;
 
 use FOS\HttpCacheBundle\DependencyInjection\Compiler\HashGeneratorPass;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
+use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\DefinitionDecorator;
@@ -176,7 +177,7 @@ class FOSHttpCacheExtension extends Extension
 
         if (!$container->hasDefinition($id)) {
             $container
-                ->setDefinition($id, new DefinitionDecorator($this->getAlias().'.rule_matcher'))
+                ->setDefinition($id, $this->createChildDefinition($this->getAlias().'.rule_matcher'))
                 ->replaceArgument(0, $requestMatcher)
                 ->replaceArgument(1, $extraCriteria)
             ;
@@ -244,12 +245,27 @@ class FOSHttpCacheExtension extends Extension
 
         if (!$container->hasDefinition($id)) {
             $container
-                ->setDefinition($id, new DefinitionDecorator($this->getAlias().'.request_matcher'))
+                ->setDefinition($id, $this->createChildDefinition($this->getAlias().'.request_matcher'))
                 ->setArguments($arguments)
             ;
         }
 
         return new Reference($id);
+    }
+
+    /**
+     * @param string $parent Id of the parent service
+     *
+     * @return ChildDefinition|DefinitionDecorator
+     */
+    private function createChildDefinition($parent)
+    {
+        // Symfony 3.3 and later
+        if (class_exists('Symfony\Component\DependencyInjection\ChildDefinition')) {
+            return new ChildDefinition($parent);
+        }
+
+        return new DefinitionDecorator($parent);
     }
 
     private function loadProxyClient(ContainerBuilder $container, XmlFileLoader $loader, array $config)
