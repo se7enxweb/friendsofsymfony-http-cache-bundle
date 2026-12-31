@@ -1,6 +1,14 @@
 Changelog
 =========
 
+1.3.18
+------
+
+* The bundle requires `se7enxweb/friendsofsymfony-http-cache` 1.4.6.1 or later, the maintained 1.4 line of
+  FOSHttpCache. A project cannot have `friendsofsymfony/http-cache` next to it.
+* Symfony HttpCache: The cache kernel passes the request type to its subscribers, so that the user context hash is
+  looked up once for a page and its sub-requests.
+
 1.3.16
 ------
 

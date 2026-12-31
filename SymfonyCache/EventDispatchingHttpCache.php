@@ -112,7 +112,7 @@ abstract class EventDispatchingHttpCache extends HttpCache
     public function handle(Request $request, $type = HttpKernelInterface::MASTER_REQUEST, $catch = true)
     {
         if ($this->getEventDispatcher()->hasListeners(Events::PRE_HANDLE)) {
-            $event = new CacheEvent($this, $request);
+            $event = new CacheEvent($this, $request, $type);
             $this->getEventDispatcher()->dispatch(Events::PRE_HANDLE, $event);
             if ($event->getResponse()) {
                 return $event->getResponse();
