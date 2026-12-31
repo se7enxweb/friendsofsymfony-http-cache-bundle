@@ -22,12 +22,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: package
-      # Until se7enxweb/friendsofsymfony-http-cache 1.4.6.1 is released
-      - uses: actions/checkout@v4
-        with:
-          repository: se7enxweb/FOSHttpCache
-          ref: 64e2963d577b0e2b9b9ff55423d2f1963d60604c
-          path: http-cache
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
@@ -35,11 +29,20 @@ jobs:
           extensions: curl, intl, mbstring, xml
           ini-values: memory_limit=-1, date.timezone=UTC
           tools: composer:v2, phpunit:5.7
+      # The advisories Exponential Platform Legacy lists for the 3.4 line of Symfony, for this job only
+      - name: Known advisories of Symfony 3.4
+        run: |
+          home="$(composer config --global home)"
+          mkdir -p "$home"
+          test -f "$home/config.json" || echo '{}' > "$home/config.json"
+          curl -fsSL -o "$RUNNER_TEMP/legacy.json" https://raw.githubusercontent.com/se7enxweb/exponential-platform-legacy/3f4cfcaf8c38d989157371ce9d113c438ea0d3e9/composer.json
+          jq '{config: {audit: {ignore: .config.audit.ignore}, policy: {advisories: {"ignore-id": .config.policy.advisories["ignore-id"]}}}}' "$RUNNER_TEMP/legacy.json" > "$RUNNER_TEMP/list.json"
+          test "$(jq '.config.audit.ignore | length' "$RUNNER_TEMP/list.json")" = 177
+          jq -s '.[0] * .[1]' "$home/config.json" "$RUNNER_TEMP/list.json" > "$RUNNER_TEMP/config.json"
+          cp "$RUNNER_TEMP/config.json" "$home/config.json"
       - name: Install
         working-directory: package
-        run: |
-          composer config repositories.http-cache '{"type": "path", "url": "../http-cache", "options": {"symlink": false, "versions": {"se7enxweb/friendsofsymfony-http-cache": "1.4.6.1"}}}'
-          composer update --no-interaction --no-progress --prefer-dist
+        run: composer update --no-interaction --no-progress --prefer-dist
       - name: Unit tests
         working-directory: package
         run: phpunit --no-configuration --bootstrap Tests/bootstrap.php Tests/Unit
@@ -57,12 +60,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: package
-      # Until se7enxweb/friendsofsymfony-http-cache 1.4.6.1 is released
-      - uses: actions/checkout@v4
-        with:
-          repository: se7enxweb/FOSHttpCache
-          ref: 64e2963d577b0e2b9b9ff55423d2f1963d60604c
-          path: http-cache
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
@@ -88,7 +85,6 @@ jobs:
           mkdir project
           echo '{}' > project/composer.json
           cd project
-          composer config repositories.http-cache '{"type": "path", "url": "../http-cache", "options": {"symlink": false, "versions": {"se7enxweb/friendsofsymfony-http-cache": "1.4.6.1"}}}'
           composer config repositories.bundle '{"type": "path", "url": "../package", "options": {"symlink": false, "versions": {"se7enxweb/friendsofsymfony-http-cache-bundle": "1.3.18"}}}'
           composer require --no-interaction --no-progress --no-plugins --no-scripts se7enxweb/friendsofsymfony-http-cache-bundle:^1.3.18 se7enxweb/synergy:^3.4.62
           rsync -a --delete --exclude=.git ../package/ vendor/se7enxweb/friendsofsymfony-http-cache-bundle/
