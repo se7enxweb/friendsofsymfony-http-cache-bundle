@@ -42,8 +42,13 @@ class HashGeneratorPassTest extends \PHPUnit_Framework_TestCase
         $container = $this->createContainer();
         $config = $this->getBaseConfig();
         $this->extension->load(array($config), $container);
+        $definitions = $container->getDefinitions();
         $this->userContextListenerPass->process($container);
-        $this->assertCount(13, $container->getDefinitions());
+        $this->assertSame($definitions, $container->getDefinitions());
+
+        // As of Symfony 3.3, the container has a definition of its own
+        unset($definitions['service_container']);
+        $this->assertCount(13, $definitions);
     }
 
     /**
