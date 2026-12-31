@@ -16,6 +16,7 @@ use FOS\HttpCacheBundle\Configuration\Tag;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\FilterResponseEvent;
+use Symfony\Component\HttpKernel\Event\GetResponseEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
@@ -49,6 +50,20 @@ class TagSubscriber extends AbstractRuleSubscriber implements EventSubscriberInt
     ) {
         $this->tagHandler = $tagHandler;
         $this->expressionLanguage = $expressionLanguage;
+    }
+
+    /**
+     * Start each main request without the tags of the request before.
+     *
+     * Sub-requests keep the tags, as they are parts of the same response.
+     *
+     * @param GetResponseEvent $event
+     */
+    public function onKernelRequest(GetResponseEvent $event)
+    {
+        if (HttpKernelInterface::MASTER_REQUEST === $event->getRequestType()) {
+            $this->tagHandler->clearTags();
+        }
     }
 
     /**
@@ -97,6 +112,8 @@ class TagSubscriber extends AbstractRuleSubscriber implements EventSubscriberInt
     public static function getSubscribedEvents()
     {
         return array(
+            // Before any listener that adds tags
+            KernelEvents::REQUEST => array('onKernelRequest', 4096),
             KernelEvents::RESPONSE => 'onKernelResponse',
         );
     }

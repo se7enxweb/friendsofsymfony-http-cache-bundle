@@ -8,6 +8,8 @@ Changelog
   FOSHttpCache. A project cannot have `friendsofsymfony/http-cache` next to it.
 * Symfony HttpCache: The cache kernel passes the request type to its subscribers, so that the user context hash is
   looked up once for a page and its sub-requests.
+* Tags: Each main request starts without the tags of the request before, also when one process answers several
+  requests. `TagHandler::clearTags()` is new.
 
 1.3.16
 ------
